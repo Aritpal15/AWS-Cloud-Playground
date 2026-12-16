@@ -1,0 +1,108 @@
+/**
+ * Layout for the S3 workspace zones.
+ *
+ * Only structure lives here — every colour, space, radius and type step comes
+ * from `tokens.css`, and every control comes from `@design`. This file exists so
+ * the canvas and the inspector can stack panels with a consistent rhythm.
+ */
+
+.acp-sim-stack {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.acp-sim-canvas {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.acp-sim-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.acp-sim-switches {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.acp-sim-switch {
+  margin-block-start: var(--space-3);
+}
+
+.acp-sim-panel-head {
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+.acp-sim-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.acp-sim-actions-fieldset {
+  display: grid;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.acp-sim-statements,
+.acp-sim-rules {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+
+.acp-sim-statement,
+.acp-sim-rule {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-control);
+}
+
+.acp-sim-statement__head,
+.acp-sim-rule__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.acp-sim-statement__sid,
+.acp-sim-rule__name {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  margin-inline-end: auto;
+}
+
+.acp-sim-statement__body,
+.acp-sim-rule__body {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.acp-sim-scroll-pad {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.acp-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

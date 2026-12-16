@@ -1,0 +1,23 @@
+# AWS Cloud Playground — robots.txt
+#
+# There is nothing to hide on this site: it is a static, front-end-only
+# application with no accounts, no uploads, no admin area and no API. Everything
+# a visitor can see, a crawler may index. The seven public routes are:
+#
+#   /            the landing journey
+#   /labs        the simulator index
+#   /library     the AWS service library
+#   /scenarios   the scenario ledger
+#   /workspace   the local workspace (its contents are per-browser)
+#   /privacy     the privacy policy
+#   /terms       the terms and conditions
+#
+# OPERATOR: the Sitemap line below must point at your production origin before
+# you deploy. Replace https://aws-cloud-playground.example.com with your own
+# domain; the same placeholder appears in public/sitemap.xml.
+
+User-agent: *
+Allow: /
+Disallow:
+
+Sitemap: https://aws-cloud-playground.example.com/sitemap.xml

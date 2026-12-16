@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#080b10" />
+    <title>AWS Cloud Playground — simulate the cloud before you ship it</title>
+    <meta
+      name="description"
+      content="An interactive AWS simulation studio. Build buckets, instances, VPCs, IAM policies, load balancers and security groups, then read why they work or fail. No account, no credentials, no cost."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/og-image.png" />
+    <!-- No static absolute canonical or og:url here on purpose. Both name a specific
+         origin, and a wrong one is worse than none: a canonical pointing at someone
+         else's domain tells a crawler this page is a copy of it. `src/app/seo/meta.ts`
+         writes both on boot, from `VITE_APP_URL` when the build was given one and from
+         the origin the page was served from otherwise. -->
+    <!-- Fonts are bundled from the @fontsource packages and hashed by Vite, so they
+         are discovered from the CSS rather than preloaded by a fixed path. -->
+
+    <!-- Sharing. The values are rewritten per route at runtime (src/app/seo/meta.ts);
+         these are the defaults a crawler sees before any JavaScript runs. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AWS Cloud Playground" />
+    <meta
+      property="og:title"
+      content="AWS Cloud Playground — a cloud you are allowed to break"
+    />
+    <meta
+      property="og:description"
+      content="Six working AWS consoles that evaluate what you build. Read why a route, rule or policy allowed or denied a request. No account, no credentials, no cost."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="AWS Cloud Playground wordmark over a layered dark cloud deck, with the line: a cloud you are allowed to break."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AWS Cloud Playground — a cloud you are allowed to break" />
+    <meta
+      name="twitter:description"
+      content="Six working AWS consoles that evaluate what you build. No account, no credentials, no cost."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <!-- Crawling and browser hints that are safe to state statically. -->
+    <meta name="robots" content="index, follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="application-name" content="AWS Cloud Playground" />
+    <style>
+      /* First-paint shell: the page must never flash white before the app boots. */
+      html,
+      body {
+        margin: 0;
+        background: #080b10;
+        color: #e6ecf2;
+      }
+      #root:empty::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(120% 80% at 50% -10%, #1b2634 0%, #0b1017 55%, #080b10 100%);
+        animation: boot-fade 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes boot-fade {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="max-width: 44rem; margin: 18vh auto; padding: 0 24px; font: 400 16px/1.6 system-ui">
+        <h1 style="font-size: 28px; margin: 0 0 12px">AWS Cloud Playground needs JavaScript</h1>
+        <p style="color: #9fb0c0; margin: 0">
+          Every simulator, diagram and evaluation runs locally in your browser. Enable JavaScript to use
+          the Cloud Labs, the service library and the scenario engine.
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

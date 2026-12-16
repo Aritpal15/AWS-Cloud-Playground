@@ -1,0 +1,78 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": false,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "useUnknownInCatchVariables": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@app/*": [
+        "./src/app/*"
+      ],
+      "@design/*": [
+        "./src/design-system/*"
+      ],
+      "@motion/*": [
+        "./src/motion/*"
+      ],
+      "@three/*": [
+        "./src/three/*"
+      ],
+      "@components/*": [
+        "./src/components/*"
+      ],
+      "@modules/*": [
+        "./src/modules/*"
+      ],
+      "@simulation/*": [
+        "./src/simulation/*"
+      ],
+      "@content/*": [
+        "./src/content/*"
+      ],
+      "@lib/*": [
+        "./src/lib/*"
+      ],
+      "@design": [
+        "./src/design-system/index.ts"
+      ],
+      "@motion": [
+        "./src/motion/index.ts"
+      ],
+      "@three": [
+        "./src/three/index.ts"
+      ]
+    },
+    "types": [
+      "vitest/globals",
+      "@testing-library/jest-dom"
+    ]
+  },
+  "include": [
+    "src",
+    "tests/unit",
+    "tests/setup.ts",
+    "vite.config.ts"
+  ]
+}

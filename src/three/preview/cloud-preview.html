@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cloud deck — shader preview</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #070a0e;
+        color: #bcc8d2;
+        font: 400 12px/1.5 'IBM Plex Mono', ui-monospace, monospace;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .hud {
+        position: fixed;
+        left: 16px;
+        bottom: 14px;
+        letter-spacing: 0.04em;
+        color: #6d7d8b;
+        pointer-events: none;
+        white-space: pre;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Design-review harness for the hero shader, NOT part of the application.
+
+          npx vite                                   (from the repo root)
+          open http://localhost:4321/src/three/preview/cloud-preview.html
+
+      Keys:  ← / → scroll progress (drives the shelves and swings the light)
+             ↑ / ↓ coverage (uDensity)
+             f      toggles the shader's slow drift
+      Query: ?progress=0.2&density=0.55&still=1
+    -->
+    <div class="hud" id="hud">loading</div>
+    <script type="module" src="./cloud-preview.ts"></script>
+  </body>
+</html>

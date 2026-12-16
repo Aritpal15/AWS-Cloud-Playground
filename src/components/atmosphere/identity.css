@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Shared identity: the page atmosphere and the one entrance animation
+   --------------------------------------------------------------------------
+   Two pieces of the cloud world that every route shares, so a console or a
+   reference page is the same technical environment as the landing journey
+   rather than a black rectangle.
+
+   1. `.acp-atmosphere` — a fixed, non-interactive backdrop: one sky gradient,
+      the hand-placed strata, a soft light from above, an edge vignette and the
+      grain tile. It is painted behind `<main>`, so sections scroll over it and
+      the world stays continuous from one page to the next.
+   2. `[data-reveal-mode='armed']` — the scroll entrance. The attribute is only
+      ever set by `useScrollReveal` after it has confirmed that motion is allowed
+      and that an IntersectionObserver exists, so a no-JS or reduced-motion
+      visitor never sees a hidden block. Elements are marked `data-reveal-item`
+      by the page; nothing is hidden by CSS alone.
+
+   Only `transform` and `opacity` move here. There is no infinite animation: the
+   strata drift with the scroll position (`--acp-depth`, written by the
+   atmosphere component), so the motion belongs to the reader, not to a clock.
+   ========================================================================== */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+     The page atmosphere
+     ------------------------------------------------------------------------ */
+  .acp-atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Sky: the page surface, but with altitude. Slightly lighter overhead, falling
+     to the darkest ramp step at the bottom, plus one soft light from above.
+     Neutral only — the product's weather is rendered in the scenes, never as a
+     tinted app background. */
+  .acp-atmosphere__sky {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(
+        118% 58% at 50% -12%,
+        color-mix(in oklab, var(--color-ink-600) 30%, transparent) 0%,
+        transparent 64%
+      ),
+      linear-gradient(
+        to bottom,
+        var(--color-ink-900) 0%,
+        var(--color-ink-950) 46%,
+        var(--color-ink-1000) 100%
+      );
+  }
+
+  /* A horizon: one band of air where the light would get through, echoing the
+     shelf gap the hero scene opens on. */
+  .acp-atmosphere__horizon {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 30%;
+    height: 26%;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in oklab, var(--color-ink-650) 26%, transparent) 46%,
+      transparent 100%
+    );
+  }
+
+  /* The strata travel with the scroll, not with a clock: at most ~130px over a
+     long page, which reads as depth and never as an animation. */
+  .acp-atmosphere__drift {
+    position: absolute;
+    inset: -160px 0;
+    transform: translate3d(0, calc(var(--acp-depth, 0) * -0.022px), 0);
+  }
+
+  .acp-atmosphere__vignette {
+    opacity: 0.7;
+  }
+
+  /* ------------------------------------------------------------------------
+     The scroll entrance
+     ------------------------------------------------------------------------ */
+  [data-reveal-mode='armed'] [data-reveal-item] {
+    transition:
+      opacity 480ms var(--ease-storm),
+      transform 480ms var(--ease-storm);
+    /* Siblings inside one block enter together, 45ms apart, capped by the hook. */
+    transition-delay: calc(var(--reveal-step, 0) * 45ms);
+  }
+
+  [data-reveal-mode='armed'] [data-reveal-item]:not([data-revealed]):not(:focus-within) {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+
+  /* Reduced motion: the hook normally never arms, but the OS preference can
+     flip mid-session, and CSS is the backstop that cannot be missed. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal-mode='armed'] [data-reveal-item],
+    [data-reveal-mode='armed'] [data-reveal-item]:not([data-revealed]) {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .acp-atmosphere__drift {
+      transform: none;
+    }
+  }
+}

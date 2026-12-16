@@ -1,0 +1,378 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  AWS Cloud Playground — static frontend hosting on Amazon S3 + Amazon CloudFront
+  with Origin Access Control and an optional ACM certificate for a custom domain.
+  This template provisions hosting only. It creates no application backend, no
+  credentials and no data store.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Site
+        Parameters:
+          - ProjectName
+          - CustomDomain
+          - HostedZoneId
+      - Label:
+          default: Options
+        Parameters:
+          - EnableAccessLogs
+          - EnableCloudWatchAlarms
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: aws-cloud-playground
+    AllowedPattern: '^[a-z0-9-]{3,40}$'
+    Description: Used for the bucket name, distribution comment and stack resource names.
+
+  CustomDomain:
+    Type: String
+    Default: ''
+    Description: >
+      Optional. A domain name you already control (for example play.example.com). Leave empty to
+      serve from the CloudFront domain. When set, ACM issues a certificate in us-east-1.
+
+  HostedZoneId:
+    Type: String
+    Default: ''
+    Description: >
+      Optional. Only used to create a DNS validation record for the ACM certificate. Leave empty and
+      validate the certificate manually in the ACM console instead. Route 53 hosted zones are not
+      required by this template.
+
+  EnableAccessLogs:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Write CloudFront standard access logs to a dedicated S3 bucket.
+
+  EnableCloudWatchAlarms:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Create CloudWatch alarms for 5xx error rate and origin latency.
+
+Conditions:
+  HasCustomDomain: !Not [!Equals [!Ref CustomDomain, '']]
+  HasHostedZone: !And [!Condition HasCustomDomain, !Not [!Equals [!Ref HostedZoneId, '']]]
+  WithLogs: !Equals [!Ref EnableAccessLogs, 'true']
+  WithAlarms: !Equals [!Ref EnableCloudWatchAlarms, 'true']
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Site bucket — private. Only CloudFront reaches it, through OAC.
+  # ---------------------------------------------------------------------------
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${ProjectName}-site-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldNoncurrentVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+      LoggingConfiguration: !If
+        - WithLogs
+        - DestinationBucketName: !Ref LogBucket
+          LogFilePrefix: site-access/
+        - !Ref AWS::NoValue
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # ---------------------------------------------------------------------------
+  # Access-log bucket (only with logs enabled).
+  # ---------------------------------------------------------------------------
+  LogBucket:
+    Type: AWS::S3::Bucket
+    Condition: WithLogs
+    Properties:
+      BucketName: !Sub '${ProjectName}-logs-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireAccessLogs
+            Status: Enabled
+            ExpirationInDays: 90
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  LogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: WithLogs
+    Properties:
+      Bucket: !Ref LogBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowS3LogDelivery
+            Effect: Allow
+            Principal:
+              Service: logging.s3.amazonaws.com
+            Action: 's3:PutObject'
+            Resource: !Sub '${LogBucket.Arn}/site-access/*'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+
+  # ---------------------------------------------------------------------------
+  # Origin Access Control — signed requests from CloudFront to S3, no public
+  # bucket and no legacy OAI.
+  # ---------------------------------------------------------------------------
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${ProjectName}-oac'
+        Description: SigV4 origin access control for the site bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # ---------------------------------------------------------------------------
+  # Response headers policy — HTTPS-only transport, sane browser defaults and a
+  # Content Security Policy that matches this application's real behaviour.
+  # ---------------------------------------------------------------------------
+  ResponseHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${ProjectName}-security-headers'
+        Comment: Security headers for the static application
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: !Sub >-
+              default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
+              img-src 'self' data: blob:; font-src 'self' data:;
+              style-src 'self' 'unsafe-inline'; script-src 'self';
+              connect-src 'self'; media-src 'self'; worker-src 'self' blob:;
+              manifest-src 'self'; form-action 'none'; upgrade-insecure-requests
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            Override: true
+            FrameOption: DENY
+          ReferrerPolicy:
+            Override: true
+            ReferrerPolicy: strict-origin-when-cross-origin
+          StrictTransportSecurity:
+            Override: true
+            AccessControlMaxAgeSec: 63072000
+            IncludeSubdomains: true
+            Preload: true
+          XSSProtection:
+            Override: true
+            Protection: true
+            ModeBlock: true
+        CustomHeadersBehavior:
+          CustomHeaders:
+            - Header: Cross-Origin-Opener-Policy
+              Value: same-origin
+              Override: true
+            - Header: Cross-Origin-Resource-Policy
+              Value: same-origin
+              Override: true
+            - Header: Permissions-Policy
+              Value: >-
+                accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(),
+                microphone=(), payment=(), usb=()
+              Override: true
+
+  # ---------------------------------------------------------------------------
+  # Optional certificate. ACM for CloudFront must live in us-east-1.
+  # ---------------------------------------------------------------------------
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: HasCustomDomain
+    Properties:
+      DomainName: !Ref CustomDomain
+      ValidationMethod: DNS
+      DomainValidationOptions: !If
+        - HasHostedZone
+        - - DomainName: !Ref CustomDomain
+            HostedZoneId: !Ref HostedZoneId
+        - !Ref AWS::NoValue
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  # ---------------------------------------------------------------------------
+  # CDN
+  # ---------------------------------------------------------------------------
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub '${ProjectName} static application'
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Aliases: !If [HasCustomDomain, [!Ref CustomDomain], !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasCustomDomain
+          - AcmCertificateArn: !Ref Certificate
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
+            MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !Ref OriginAccessControl
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD, OPTIONS]
+          Compress: true
+          ResponseHeadersPolicyId: !Ref ResponseHeadersPolicy
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+        CacheBehaviors:
+          # Hashed build assets never change: cache aggressively at the edge.
+          - PathPattern: /assets/*
+            TargetOriginId: site
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD, OPTIONS]
+            Compress: true
+            ResponseHeadersPolicyId: !Ref ResponseHeadersPolicy
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        # SPA routing: unknown paths are served the application shell with 200,
+        # so deep links work without server-side routing.
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 10
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 10
+        Logging: !If
+          - WithLogs
+          - Bucket: !GetAtt LogBucket.RegionalDomainName
+            Prefix: cdn/
+            IncludeCookies: false
+          - !Ref AWS::NoValue
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontServicePrincipalReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: 's3:GetObject'
+            Resource: !Sub '${SiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                'AWS:SourceArn': !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # ---------------------------------------------------------------------------
+  # Optional monitoring. CloudFront always publishes metrics to CloudWatch in
+  # us-east-1; alarms make them actionable.
+  # ---------------------------------------------------------------------------
+  ErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithAlarms
+    Properties:
+      AlarmDescription: CloudFront 5xx error rate above 1% for 10 minutes
+      Namespace: AWS/CloudFront
+      MetricName: 5xxErrorRate
+      Dimensions:
+        - Name: DistributionId
+          Value: !Ref Distribution
+        - Name: Region
+          Value: Global
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  OriginLatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithAlarms
+    Properties:
+      AlarmDescription: CloudFront origin latency above 3s for 10 minutes
+      Namespace: AWS/CloudFront
+      MetricName: OriginLatency
+      Dimensions:
+        - Name: DistributionId
+          Value: !Ref Distribution
+        - Name: Region
+          Value: Global
+      Statistic: p90
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 3
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  BucketName:
+    Description: S3 bucket that holds the production build
+    Value: !Ref SiteBucket
+  DistributionId:
+    Description: CloudFront distribution id, required for cache invalidation
+    Value: !Ref Distribution
+  DistributionDomainName:
+    Description: CloudFront domain name
+    Value: !GetAtt Distribution.DomainName
+  SiteUrl:
+    Description: Public URL of the application
+    Value: !If
+      - HasCustomDomain
+      - !Sub 'https://${CustomDomain}'
+      - !Sub 'https://${Distribution.DomainName}'
+  DeployRoleHint:
+    Description: Permission set the deployment identity needs (see docs/DEPLOYMENT.md)
+    Value: s3:PutObject, s3:DeleteObject, s3:ListBucket on the bucket; cloudfront:CreateInvalidation on the distribution

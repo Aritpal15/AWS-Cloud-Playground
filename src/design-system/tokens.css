@@ -1,0 +1,342 @@
+/*
+ * Cascade layer order, declared once and first.
+ *
+ * Layer priority is fixed by the first declaration in the bundled stylesheet.
+ * Without this line the component layer emitted by `primitives.css` can land
+ * before Tailwind's own order and become the LOWEST priority layer, which lets
+ * preflight (`opacity: 1` and friends on form controls) silently override every
+ * component rule. Keep this statement above the imports.
+ */
+@layer theme, base, components, utilities;
+
+@import '@fontsource-variable/newsreader/index.css';
+@import '@fontsource-variable/ibm-plex-sans/index.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import 'tailwindcss';
+
+/* ==========================================================================
+   AWS Cloud Playground — design tokens
+   --------------------------------------------------------------------------
+   One tinted neutral ramp, one accent, one bright moment per screen.
+   Read docs/DESIGN.md before changing any value in this file.
+   ========================================================================== */
+
+@theme {
+  /* ---- Fonts ---------------------------------------------------------- */
+  --font-display: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+
+  /* ---- Neutral ramp: cool slate, tinted toward storm blue ------------- */
+  --color-ink-1000: #05080b;
+  --color-ink-950: #070a0e;
+  --color-ink-900: #090d12;
+  --color-ink-850: #0c1117;
+  --color-ink-800: #0f151c;
+  --color-ink-750: #131a22;
+  --color-ink-700: #182029;
+  --color-ink-650: #1d2731;
+  --color-ink-600: #232e39;
+  --color-ink-500: #2d3945;
+  --color-ink-400: #3b4855;
+  --color-ink-350: #4a5866;
+  --color-ink-300: #5b6a78;
+  --color-ink-250: #6d7d8b;
+  --color-ink-200: #8494a2;
+  --color-ink-150: #9dadba;
+  --color-ink-100: #bcc8d2;
+  --color-ink-50: #dbe3ea;
+  --color-ink-25: #eef3f7;
+  --color-ink-0: #f6f9fb;
+
+  /* ---- Accent: instrument cyan, used rarely --------------------------- */
+  --color-signal-700: #2f6d7c;
+  --color-signal-600: #3d8798;
+  --color-signal-500: #4f9fb1;
+  --color-signal-400: #6fbecd;
+  --color-signal-300: #93d2dd;
+  --color-signal-200: #b6e3ea;
+
+  /* ---- Semantic: carry meaning only, all toned into the ramp ---------- */
+  --color-allow-500: #5f9d80;
+  --color-allow-400: #79b898;
+  --color-allow-300: #9acdb4;
+  --color-warn-500: #b08d3f;
+  --color-warn-400: #c9a75f;
+  --color-warn-300: #dcbf87;
+  --color-deny-500: #a85a4e;
+  --color-deny-400: #c97668;
+  --color-deny-300: #dd9c92;
+
+  /* ---- Radii --------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+
+  /* ---- Motion -------------------------------------------------------- */
+  --ease-storm: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-storm-in: cubic-bezier(0.55, 0, 0.75, 0.35);
+
+  /* ---- Type scale ---------------------------------------------------- */
+  --text-micro: 0.6875rem;
+  --text-meta: 0.75rem;
+  --text-small: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-body-lg: 1.0625rem;
+  --text-heading: 1.25rem;
+  --text-title: 1.625rem;
+  --text-display-3: clamp(1.875rem, 2.6vw, 2.5rem);
+  --text-display-2: clamp(2.5rem, 4.2vw, 3.75rem);
+  --text-display-1: clamp(3.25rem, 7vw, 6.5rem);
+}
+
+/* ==========================================================================
+   Semantic surface + text aliases. Components must consume these, never the
+   raw ramp steps, so a section can be re-tinted without touching markup.
+   ========================================================================== */
+:root {
+  --surface-base: var(--color-ink-950);
+  --surface-sunken: var(--color-ink-1000);
+  --surface-raised: var(--color-ink-850);
+  --surface-panel: var(--color-ink-800);
+  --surface-control: var(--color-ink-750);
+  --surface-control-hover: var(--color-ink-700);
+  --surface-active: var(--color-ink-650);
+
+  /*
+   * Text roles are a contrast ladder, measured against the darkest and lightest
+   * surfaces the app actually uses (`--surface-base` #070a0e through
+   * `--surface-panel` #0f151c):
+   *
+   *   primary    14.2:1 on panel     body copy, headings
+   *   secondary  11.5:1              supporting sentences
+   *   muted       8.0:1              labels, meta, table cells
+   *   faint       5.9:1              the quietest text still allowed at 11px
+   *
+   * All four clear WCAG AA (4.5:1) for small text on every surface in the
+   * product. `--color-ink-300` and darker stay available for hairlines, icon
+   * strokes and disabled states, where the 3:1 non-text threshold applies.
+   */
+  --text-primary: var(--color-ink-50);
+  --text-secondary: var(--color-ink-100);
+  --text-muted: var(--color-ink-150);
+  --text-faint: var(--color-ink-200);
+
+  --text-accent: var(--color-signal-300);
+  --accent: var(--color-signal-400);
+
+  --line: color-mix(in oklab, var(--color-ink-0) 9%, transparent);
+  --line-strong: color-mix(in oklab, var(--color-ink-0) 16%, transparent);
+  --line-quiet: color-mix(in oklab, var(--color-ink-0) 6%, transparent);
+
+  --focus-ring: color-mix(in oklab, var(--color-signal-300) 70%, transparent);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  --shell-max: 1440px;
+  --shell-gutter: clamp(20px, 3.2vw, 40px);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   Base layer
+   ========================================================================== */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--surface-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    font-weight: 400;
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9em;
+  }
+
+  /* Figures stay aligned in every table, readout and diff. */
+  .tnum,
+  output,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* No border-radius here: the UA would otherwise flatten every rounded control
+     to 4px for the duration of the focus ring. Components keep their own radius. */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-signal-400) 32%, transparent);
+    color: var(--text-primary);
+  }
+
+  a {
+    color: inherit;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  img,
+  svg,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Scrollbars belong to the atmosphere, not the OS chrome. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-500) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ink-500);
+    border-radius: 8px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-400);
+    background-clip: content-box;
+  }
+}
+
+/* ==========================================================================
+   Utilities that carry the identity. Everything else is composed from
+   primitives in src/design-system.
+   ========================================================================== */
+@layer utilities {
+  /* Hairline instrument rules. Depth on dark comes from surface steps and
+     hairlines, never from shadows. */
+  .rule {
+    height: 1px;
+    background: var(--line);
+    border: 0;
+  }
+
+  .surface-panel {
+    background-color: var(--surface-panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+  }
+
+  /* The single allowed gradient in the chrome: one neutral tone shift. */
+  .surface-raised-gradient {
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-ink-850) 0%,
+      var(--color-ink-900) 100%
+    );
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .measure {
+    max-width: 68ch;
+  }
+
+  .measure-tight {
+    max-width: 46ch;
+  }
+
+  /* Screen-reader only, still focusable when needed. */
+  .sr-only-focusable:not(:focus):not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion: the atmosphere stops moving, nothing becomes unusable.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

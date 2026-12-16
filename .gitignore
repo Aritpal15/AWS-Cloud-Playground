@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+dist-ssr/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Local environment and secrets — never commit credentials of any kind
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Workspace-local tool caches (kept out of git, used because sandboxed
+# environments often cannot write to the default global caches)
+.tmp/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.tsbuildinfo
+
+# Skill CLI artefacts: the canonical, DSH-loadable copies live in .agents/skills.
+# .claude/.codex are duplicates written by the installer and are not project files.
+.claude/
+.codex/
+
+# Screenshot capture scratch space
+docs/screenshots/.raw/
+
+# Local agent tooling and private project notes
+.agents/
+skills-lock.json
+docs/DESIGN.md
+docs/PROJECT-STATE.md
+docs/RELEASE-READINESS.md
